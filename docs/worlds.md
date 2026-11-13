@@ -169,6 +169,15 @@ host, default `/srv/ovian`; the spawner mounts it at the same path), and the hub
 (`http://spawner:8000`). The spawner only creates and stops: removing a world's containers and database is done by hand
 (`docker compose -p ovian-<id> down`, `dropdb`).
 
+## Surviving Docker restarts
+
+A Docker daemon without live-restore kills every running container while it restarts and then does not apply their
+restart policies (`ShouldRestart failed … restart canceled` in its log), so a daemon crash takes the whole stack and
+every spawned world down for good. On the host, `docker/systemd/ovian.service` runs [`scripts/ovian-up.sh`](../scripts/ovian-up.sh)
+each time `docker.service` becomes active (a drop-in on docker.service wants it, `BindsTo` resets it when the daemon
+stops): `docker compose up -d` for the main stack, then `docker compose … start` for every `worlds/<id>.env` the hub does
+not list as closed or ended. The install commands are in the unit file's header.
+
 ## The hub API
 
 `/hub/docs` lists it. In short:

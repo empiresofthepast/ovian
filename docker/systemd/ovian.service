@@ -1,0 +1,20 @@
+# Starts the Ovian stack whenever the Docker daemon starts, and marks it stopped whenever the daemon stops, so a
+# daemon crash and restart (which kills every container on a host without live-restore) brings the game back.
+#
+#   install -m 644 docker/systemd/ovian.service /etc/systemd/system/
+#   install -D -m 644 docker/systemd/docker.service.d-ovian.conf /etc/systemd/system/docker.service.d/ovian.conf
+#   systemctl daemon-reload && systemctl enable --now ovian.service
+[Unit]
+Description=Ovian game stack (docker compose in /srv/ovian)
+After=docker.service
+BindsTo=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/ovian
+ExecStart=/srv/ovian/scripts/ovian-up.sh
+TimeoutStartSec=1200
+
+[Install]
+WantedBy=multi-user.target
