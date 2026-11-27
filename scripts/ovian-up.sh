@@ -15,12 +15,14 @@ done
 
 docker compose up -d
 
-# A daemon that adopts containers left running by its crashed predecessor does not rebuild their port forwarding
-# (no NAT rule, no docker-proxy), so the containers run and the site is unreachable. Recreating them does.
+# A daemon that adopts containers left running by its crashed predecessor neither rebuilds their port forwarding
+# (no NAT rule, no docker-proxy) nor their network endpoints (2026-11-27: the db was "healthy" and unreachable, the
+# server could not resolve it), so everything "runs" and the site is dead. Recreating the containers fixes both.
 port=$(grep -oE '^OVIAN_API_PORT=.*' .env 2>/dev/null | cut -d= -f2)
 if ! curl -sf -o /dev/null --retry 20 --retry-delay 3 --retry-connrefused --max-time 10 "http://127.0.0.1:${port:-47080}/health"; then
-  echo "published ports do not answer, recreating the containers"
-  docker compose up -d --force-recreate $(docker compose config --services | grep -vx db)
+  echo "the API does not answer on its published port, recreating the containers"
+  docker compose up -d --force-recreate
+  recreate_worlds=1
 fi
 
 closed=""
@@ -35,5 +37,9 @@ for env in worlds/*.env; do
     echo "world $id is closed on the hub, left stopped"
     continue
   fi
-  docker compose -p "ovian-$id" --env-file "$env" -f docker-compose.world.yml start || echo "world $id: start failed" >&2
+  if [ -n "${recreate_worlds:-}" ]; then
+    docker compose -p "ovian-$id" --env-file "$env" -f docker-compose.world.yml up -d --force-recreate || echo "world $id: recreate failed" >&2
+  else
+    docker compose -p "ovian-$id" --env-file "$env" -f docker-compose.world.yml start || echo "world $id: start failed" >&2
+  fi
 done
