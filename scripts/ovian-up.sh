@@ -15,6 +15,14 @@ done
 
 docker compose up -d
 
+# A daemon that adopts containers left running by its crashed predecessor does not rebuild their port forwarding
+# (no NAT rule, no docker-proxy), so the containers run and the site is unreachable. Recreating them does.
+port=$(grep -oE '^OVIAN_API_PORT=.*' .env 2>/dev/null | cut -d= -f2)
+if ! curl -sf -o /dev/null --retry 20 --retry-delay 3 --retry-connrefused --max-time 10 "http://127.0.0.1:${port:-47080}/health"; then
+  echo "published ports do not answer, recreating the containers"
+  docker compose up -d --force-recreate $(docker compose config --services | grep -vx db)
+fi
+
 closed=""
 if out=$(docker compose exec -T db psql -U ovian ovian_hub -Atc "select id from worlds where status in ('closed','ended')" 2>/dev/null); then
   closed=$out

@@ -253,9 +253,11 @@ def main() -> int:
     # classic-style packs borrow unit portraits from the antiquity roster, by class and order
     anti = yaml.safe_load(open(os.path.join(a.content, "antiquity", "pack.yaml")))
     roster: dict[tuple[str, str], list[str]] = {}
+    anti_tribes = anti["extensions"]["zeroad"]["tribes"]
     for u in anti["units"]:
-        info = anti["extensions"]["zeroad"]["tribes"][u["tribe"]]["units"][u["id"]]
-        roster.setdefault((u["tribe"], u["class"]), []).append(info["icon"])
+        info = anti_tribes.get(u["tribe"], {}).get("units", {}).get(u["id"])  # settlers without a 0 A.D. template have none
+        if info:
+            roster.setdefault((u["tribe"], u["class"]), []).append(info["icon"])
     for pid, p in packs_out.items():
         if p["units"]:
             continue
