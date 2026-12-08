@@ -112,7 +112,10 @@ docker compose up -d --build hub server web diorama
 ```
 
 A further world on the same machine runs its own server and broker next to the main stack
-(`docker-compose.world.yml`), with the same database server:
+(`docker-compose.world.yml`), with the same database server. Its services are called `world-server` and
+`world-broker`, never `server` and `broker`: compose publishes each service name as a DNS alias on the main
+network, where those two names belong to the live world, and a clash sends half of the broker callbacks, bot logins
+and front-end API calls to the wrong world. Reach a spawned world only through `server-<id>` and `broker-<id>`:
 
 ```sh
 cp worlds/example.env worlds/w3.env        # set its id, pack, speed, secrets

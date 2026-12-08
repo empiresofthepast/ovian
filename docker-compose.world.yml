@@ -11,8 +11,12 @@ x-secrets: &secrets
   OVIAN_INTERNAL_KEY: ${OVIAN_INTERNAL_KEY:?}
   OVIAN_MQTT_SERVICE_PASSWORD: ${OVIAN_MQTT_SERVICE_PASSWORD:?}
 
+# The services are not called "server" and "broker": compose adds every service's name as a DNS alias on each network
+# it joins, and this network is the main stack's, where "server" and "broker" are the live world's. With a world's
+# services carrying the same names, half of the main broker's auth callbacks, the bots' logins and the fronts' API calls
+# landed on the spawned world and were refused (2026-12-08). Only the server-<id>/broker-<id> aliases are meant to be used.
 services:
-  server:
+  world-server:
     # The main stack's image (docker compose build server); --build rebuilds it from this checkout.
     image: ovian-server
     build: { context: ., dockerfile: docker/server.Dockerfile, target: runtime }
@@ -36,7 +40,7 @@ services:
     networks: { main: { aliases: ["server-${OVIAN_WORLD_ID}"] } }
     restart: unless-stopped
 
-  broker:
+  world-broker:
     image: ovian-broker
     build: { context: broker }
     environment:

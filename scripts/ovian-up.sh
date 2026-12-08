@@ -38,7 +38,7 @@ for env in worlds/*.env; do
     continue
   fi
   if [ -n "${recreate_worlds:-}" ]; then
-    docker compose -p "ovian-$id" --env-file "$env" -f docker-compose.world.yml up -d --force-recreate || echo "world $id: recreate failed" >&2
+    docker compose -p "ovian-$id" --env-file "$env" -f docker-compose.world.yml up -d --force-recreate --remove-orphans || echo "world $id: recreate failed" >&2
   else
     docker compose -p "ovian-$id" --env-file "$env" -f docker-compose.world.yml start || echo "world $id: start failed" >&2
   fi
